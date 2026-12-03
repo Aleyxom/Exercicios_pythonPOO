@@ -94,7 +94,60 @@ def listar_pessoa() -> bool:
         return False
 
 def atualizar_pessoa() -> bool:
-    pass
+    print("--- ATUALIZAR DADOS CADASTRAIS ---")
+
+    listar_pessoa()
+
+    entrada_cod = input("Informe o código da pessoa a ser alterado: ").strip()
+
+    if not entrada_cod.isdigit():
+        print("[ERRO] Código inválido!")
+        return False
+    vcod = int(entrada_cod)
+
+    try:
+        with sqlite3.connect(NOME_BANCO) as db:
+            cur = db.cursor()
+            cur.execute("SELECT nome, altura FROM pessoas WHERE cod=?;",(vcod,))
+            pessoa = cur.fetchone()
+
+            if not pessoa:
+                print(f"[ERRO]Pessoa com código {vcod} não encontrada no banco.")
+                return False
+
+            vnome, valtura = pessoa
+
+            print("[ALERTA] Pressione [ENTER] sem digitar nada para manter o valor atual!")
+
+            nnome = input(f"Novo nome [{vnome}]: ").strip()
+            if not nnome:
+                nnome = vnome
+
+            naltura = input(f"Nova altura [{valtura:.2f}m]: ").strip().replace(",",".")
+            if not naltura:
+                naltura = valtura
+            else:
+                try:
+                    nalturaf = float(naltura)
+                    if nalturaf <= 0 or nalturaf > 3:
+                        print("[ERRO] Altura inválida!")
+                        return False
+                except ValueError:
+                    print("[ERRO] Altura deve ser um número Real.")
+                    return False
+
+            confirmacao = input(f"Você realmente deseja alterar [{vnome} para {nnome}] e [{valtura} para {nalturaf}] (Y/N)").strip().upper()
+            if confirmacao != "Y":
+                print("[ATENÇÃO] Alteração cancelada!")
+                return False
+
+            cur.execute("UPDATE pessoas SET nome = ?, altura = ? WHERE cod = ?;", (nnome, nalturaf, vcod))
+            print(f"Cadastro de {nnome} alterado com sucesso!")
+            return True
+
+    except sqlite3.Error as erro:
+        print(f"[ERRO]Falha no banco: {erro}")
+
 
 def excluir_pessoa() -> bool:
     print(f" --- EXCLUSÃO DE PESSOAS --- ")
